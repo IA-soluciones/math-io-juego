@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Math.io: Abismo Oceánico</title>
+  <meta name="description" content="Videojuego multijugador educativo en tiempo real para 4° básico. Gamificando matemáticas con el estilo Agar.io.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Fondo animado del océano -->
+  <div class="ocean-bg" id="ocean-bg">
+    <div class="bg-bubbles" id="bg-bubbles-container"></div>
+  </div>
+
+  <!-- PANTALLA DE INICIO (Menú Principal) -->
+  <div class="screen-container" id="menu-screen">
+    <div class="glass-card">
+      <h1 class="game-title">MATH.IO</h1>
+      <p class="subtitle">Abismo Oceánico</p>
+
+      <!-- Selector de Nombre -->
+      <div class="form-group">
+        <label for="player-name">Tu Apodo de Mar</label>
+        <input type="text" id="player-name" class="input-text" placeholder="Ej: DelfínRápido" maxlength="15" autocomplete="off">
+      </div>
+
+      <!-- Selector de Avatar/Emoji (Skin) -->
+      <div class="form-group">
+        <label>Elige tu Criatura Marina</label>
+        <div class="emoji-grid" id="emoji-grid">
+          <!-- Emojis cargados dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Selector de Color (Skin) -->
+      <div class="form-group">
+        <label>Color de tu Burbuja</label>
+        <div class="color-picker" id="color-picker">
+          <!-- Colores cargados dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Modos de Juego y Controles de Sala -->
+      <div class="btn-group">
+        <button id="btn-practice" class="primary-btn">🌊 Un Jugador (Práctica)</button>
+        <button id="btn-multiplayer-menu" class="secondary-btn">🐠 Multijugador (Salas)</button>
+        
+        <!-- Contenedor desplegable para el ID de Sala -->
+        <div id="room-controls" style="display: none; flex-direction: column; gap: 10px; margin-top: 10px; animation: slideInLeft 0.3s ease;">
+          <label for="room-id">Código de Sala (Ej: 4A)</label>
+          <div class="room-input-container">
+            <input type="text" id="room-id" class="input-text" placeholder="SALA-4A" maxlength="10" style="text-transform: uppercase;">
+            <button id="btn-join-room" class="primary-btn" style="padding: 10px 20px; box-shadow: none;">Entrar</button>
+          </div>
+          <button id="btn-back-menu" class="secondary-btn" style="padding: 8px; font-size: 0.9rem;">Atrás</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE JUEGO (Canvas y HUD) -->
+  <div id="game-container" style="display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 5;">
+    <!-- Canvas de renderizado -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD 1: Panel de Preguntas (Centro Superior) -->
+    <div class="hud-element hud-question-panel" id="hud-question">
+      <div class="hud-question-label">Resuelve para crecer:</div>
+      <div class="hud-question-text" id="question-text">7 × 8</div>
+    </div>
+
+    <!-- HUD 2: Panel de Estado del Jugador (Esquina Inferior Izquierda) -->
+    <div class="hud-element hud-player-panel" id="hud-player">
+      <div class="hud-player-name">
+        <span id="my-emoji">🐠</span>
+        <span id="my-name">DelfínRápido</span>
+      </div>
+      <div class="hud-player-stat">Clasificación: <span id="my-rank">-</span></div>
+      <div class="hud-player-stat">Tamaño (Puntos): <span id="my-score">0</span></div>
+      <div class="hud-player-stat">Rango: <span id="my-range-name">Krill (Nivel 1)</span></div>
+      <div class="level-bar-bg">
+        <div class="level-bar-fill" id="level-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- HUD 3: Tabla de Clasificación (Esquina Superior Derecha) -->
+    <div class="hud-element hud-leaderboard-panel" id="hud-leaderboard">
+      <div class="hud-leaderboard-title">Clasificación</div>
+      <ul class="leaderboard-list" id="leaderboard-list">
+        <!-- Rellenado dinámicamente -->
+      </ul>
+    </div>
+
+    <!-- HUD 4: Historial de eventos de la sala (Esquina Superior Izquierda) -->
+    <div class="hud-element hud-history-panel" id="hud-history">
+      <!-- Rellenado dinámicamente -->
+    </div>
+
+    <!-- HUD 5: Controles de Audio y Salida (Esquina Inferior Derecha) -->
+    <div class="hud-element hud-controls-panel">
+      <button class="control-btn" id="btn-mute-toggle" title="Silenciar / Activar sonido">🔊</button>
+      <button class="control-btn" id="btn-exit-game" title="Salir al menú principal">🚪</button>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN DE ELIMINACIÓN (Flotante) -->
+  <div id="death-notif" class="death-notification" style="display: none;">
+    🦈 ¡Te ha devorado una burbuja gigante! Respawn automático...
+  </div>
+
+  <!-- Scripts del juego -->
+  <!-- Intentar cargar Socket.io desde el servidor; si falla, se activará el fallback de práctica en game.js -->
+  <script src="/socket.io/socket.io.js" onerror="console.warn('Socket.io no disponible en local (Modo Práctica activado automaticamente).')"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/math.js"></script>
+  <script src="js/game.js"></script>
+
+  <script>
+    // Generación dinámica de partículas decorativas flotantes en el fondo del HTML
+    const container = document.getElementById('bg-bubbles-container');
+    const bubbleCount = 12;
+    for (let i = 0; i < bubbleCount; i++) {
+      const bubble = document.createElement('div');
+      bubble.className = 'bg-bubble';
+      
+      const size = Math.floor(Math.random() * 50) + 15;
+      const left = Math.floor(Math.random() * 100);
+      const delay = Math.random() * 10;
+      const duration = Math.random() * 10 + 10;
+      
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.left = `${left}%`;
+      bubble.style.animationDelay = `${delay}s`;
+      bubble.style.animationDuration = `${duration}s`;
+      
+      container.appendChild(bubble);
+    }
+  </script>
+</body>
+</html>
